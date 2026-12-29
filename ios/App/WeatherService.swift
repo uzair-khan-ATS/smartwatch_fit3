@@ -53,7 +53,7 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
             if !query.isEmpty {
                 let (data, _) = try await URLSession.shared.data(from: BandWeather.geocodeURL(name: query))
                 guard let place = try BandWeather.parsePlace(data) else {
-                    status = "Cidade não encontrada: \(query)"
+                    status = "City not found: \(query)"
                     return nil
                 }
                 lat = place.latitude
@@ -63,7 +63,7 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
                 country = place.country ?? ""
             } else {
                 guard let location = await currentLocation() else {
-                    status = "Sem localização: permita o acesso nos Ajustes ou digite uma cidade."
+                    status = "No location: allow access in Settings or type a city."
                     return nil
                 }
                 lat = location.coordinate.latitude
@@ -77,10 +77,10 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
             status = nil
             UserDefaults.standard.set(query, forKey: "weather.cachedQuery")
             UserDefaults.standard.set(try? JSONEncoder().encode(fc), forKey: "weather.cache")
-            Logbook.shared.add("Clima: \(fc.city) \(Int(fc.temperature.rounded()))°C")
+            Logbook.shared.add("Weather: \(fc.city) \(Int(fc.temperature.rounded()))°C")
             return fc
         } catch {
-            status = "Falha ao buscar o clima: \(error.localizedDescription)"
+            status = "Failed to fetch the weather: \(error.localizedDescription)"
             return nil
         }
     }
@@ -108,7 +108,7 @@ final class WeatherService: NSObject, ObservableObject, CLLocationManagerDelegat
     @MainActor
     private func placeName(_ location: CLLocation) async -> (String, String, String) {
         let place = (try? await CLGeocoder().reverseGeocodeLocation(location))?.first
-        return (place?.locality ?? place?.subAdministrativeArea ?? "Minha localização",
+        return (place?.locality ?? place?.subAdministrativeArea ?? "My location",
                 place?.administrativeArea ?? "", place?.country ?? "")
     }
 

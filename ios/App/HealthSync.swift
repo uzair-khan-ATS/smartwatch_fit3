@@ -121,7 +121,7 @@ final class HealthSync: ObservableObject {
             after(0.65) { [weak self] in self?.send?(.health, BandHealth.mobileCapabilityRequest) }
         case .wearableCapability:
             capabilityReady = true
-            log.add("Saúde: sessão aberta, pedindo os dados")
+            log.add("Health: session open, requesting data")
             after(0.25) { [weak self] in self?.requestData() }
         default:
             break
@@ -132,7 +132,7 @@ final class HealthSync: ObservableObject {
         do {
             try JSONEncoder().encode(archive).write(to: fileURL, options: .atomic)
         } catch {
-            log.add("⚠️ Saúde: falha ao salvar o histórico: \(error.localizedDescription)")
+            log.add("⚠️ Health: failed to save history: \(error.localizedDescription)")
         }
     }
 
@@ -142,8 +142,8 @@ final class HealthSync: ObservableObject {
         Task { @MainActor [weak self] in
             guard let self else { return }
             if let error = await HealthKitExporter.shared.requestAccess() {
-                self.appleHealthStatus = "Apple Saúde indisponível: \(error). Se você instalou o Fit3Link.ipa, " +
-                    "instale o Fit3Link-Saude.ipa (veja docs/INSTALACAO.md)."
+                self.appleHealthStatus = "Apple Health unavailable: \(error). If you installed Fit3Link.ipa," +
+                    "install Fit3Link-Saude.ipa instead."
                 return
             }
             self.appleHealthStatus = nil
@@ -166,11 +166,11 @@ final class HealthSync: ObservableObject {
                     self.archive.exported[id] = max(self.archive.exported[id] ?? 0, version)
                 }
                 self.save()
-                self.appleHealthStatus = "Enviado ao Apple Saúde: \(accepted.count) registros"
-                self.log.add("Saúde: \(accepted.count) registros enviados ao Apple Saúde")
+                self.appleHealthStatus = "Sent to Apple Health: \(accepted.count) records"
+                self.log.add("Health: \(accepted.count) records sent to Apple Health")
             } catch {
                 // Ex.: iPhone bloqueado (o Saúde fica protegido). Tenta de novo na próxima sincronização.
-                self.appleHealthStatus = "Apple Saúde: \(error.localizedDescription)"
+                self.appleHealthStatus = "Apple Health: \(error.localizedDescription)"
             }
         }
     }

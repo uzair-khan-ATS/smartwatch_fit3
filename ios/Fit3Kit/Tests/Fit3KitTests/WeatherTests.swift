@@ -46,7 +46,7 @@ final class WeatherTests: XCTestCase {
         XCTAssertEqual([0, 2, 3, 45, 61, 65, 66, 71, 95, 999].map { BandWeather.samsungIcon($0) },
                        [0, 1, 2, 3, 5, 21, 16, 13, 8, 2])
         XCTAssertEqual([0, 3, 6, 8, 11].map { BandWeather.uvDescription(Double($0)) },
-                       ["Baixo", "Moderado", "Alto", "Muito alto", "Extremo"])
+                       ["Low", "Moderate", "High", "Very high", "Extreme"])
     }
 
     func testParseOpenMeteoWithNulls() throws {

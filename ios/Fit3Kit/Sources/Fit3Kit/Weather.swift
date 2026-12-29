@@ -66,7 +66,7 @@ public enum BandWeather {
     }
 
     public static func uvDescription(_ index: Double) -> String {
-        let labels = ["Baixo", "Moderado", "Alto", "Muito alto", "Extremo"]
+        let labels = ["Low", "Moderate", "High", "Very high", "Extreme"]
         let level = index < 3 ? 0 : index < 6 ? 1 : index < 8 ? 2 : index < 11 ? 3 : 4
         return labels[level]
     }
@@ -168,7 +168,7 @@ public enum BandWeather {
     public static func geocodeURL(name: String) -> URL {
         var c = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")!
         c.queryItems = [URLQueryItem(name: "name", value: name), URLQueryItem(name: "count", value: "1"),
-                        URLQueryItem(name: "language", value: "pt"), URLQueryItem(name: "format", value: "json")]
+                        URLQueryItem(name: "language", value: "en"), URLQueryItem(name: "format", value: "json")]
         return c.url!
     }
 
@@ -222,7 +222,7 @@ public enum BandWeather {
         let r = try JSONDecoder().decode(OpenMeteo.self, from: data)
         func at<T>(_ a: [T?], _ i: Int) -> T? { i < a.count ? a[i] : nil }
         let today = 1  // past_days=1: índice 0 é ontem
-        guard r.daily.time.count >= 2 else { throw Fit3Error("Previsão diária incompleta") }
+        guard r.daily.time.count >= 2 else { throw Fit3Error("Incomplete daily forecast") }
         let current = r.current.time
         var hours: [Hour] = []
         for (i, t) in r.hourly.time.enumerated() where t >= current - 3600 && hours.count < 24 {

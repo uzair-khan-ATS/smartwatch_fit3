@@ -4,8 +4,8 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject private var band: BandManager
     @State private var showScanner = false
-    @State private var title = "Olá do iPhone"
-    @State private var message = "Notificação personalizada do Fit3 Link"
+    @State private var title = "Hello from iPhone"
+    @State private var message = "Custom notification from Fit3 Link"
     @AppStorage("calls.enabled") private var callsEnabled = true
     @AppStorage("calls.missed") private var missedEnabled = true
     @State private var keepAlive = KeepAlive.shared.enabled
@@ -24,53 +24,53 @@ struct ContentView: View {
 
                 if !band.hasBand {
                     Section {
-                        Button("Procurar minha Galaxy Fit3") { showScanner = true }
+                        Button("Find my Galaxy Fit3") { showScanner = true }
                     } footer: {
-                        Text("Se a pulseira estava pareada com um Android, desligue o Bluetooth dele ou redefina a pulseira (Configurações › Geral › Redefinir).")
+                        Text("If the band was paired with another phone or computer, turn off its Bluetooth or reset the band (Settings › General › Reset).")
                     }
                 }
 
                 healthSection
                 weatherSection
 
-                Section("Testes") {
-                    Button("Enviar notificação de teste") {
-                        band.sendNotification(title: "Fit3 Link", body: "Funcionou! A pulseira está conectada ao iPhone.", app: .test)
+                Section("Tests") {
+                    Button("Send test notification") {
+                        band.sendNotification(title: "Fit3 Link", body: "It works! The band is connected to the iPhone.", app: .test)
                     }
-                    Button("Simular chamada (8 s)") { simulateCall() }
-                    Button("Sincronizar hora e idioma") { band.syncTime() }
-                    Button("Atualizar bateria") { band.refreshBattery() }
+                    Button("Simulate a call (8 s)") { simulateCall() }
+                    Button("Sync time and language") { band.syncTime() }
+                    Button("Refresh battery") { band.refreshBattery() }
                 }
                 .disabled(!band.isReady)
 
-                Section("Notificação personalizada") {
-                    TextField("Título", text: $title)
-                    TextField("Mensagem", text: $message, axis: .vertical)
-                    Button("Enviar para a pulseira") {
+                Section("Custom notification") {
+                    TextField("Title", text: $title)
+                    TextField("Message", text: $message, axis: .vertical)
+                    Button("Send to the band") {
                         band.sendNotification(title: title, body: message, app: .other)
                     }
                     .disabled(!band.isReady || title.isEmpty)
                 }
 
                 Section {
-                    Toggle("Vibrar em chamadas", isOn: $callsEnabled)
-                    Toggle("Avisar chamadas perdidas", isOn: $missedEnabled)
-                    Toggle("Manter ativo em segundo plano", isOn: Binding(
+                    Toggle("Vibrate on calls", isOn: $callsEnabled)
+                    Toggle("Alert missed calls", isOn: $missedEnabled)
+                    Toggle("Keep running in background", isOn: Binding(
                         get: { keepAlive },
                         set: { keepAlive = $0; KeepAlive.shared.enabled = $0 }))
                 } header: {
-                    Text("Chamadas")
+                    Text("Calls")
                 } footer: {
-                    Text("O iOS não informa a apps quem está ligando, então a pulseira mostra \"Chamada no iPhone\". Para funcionar com o app fechado, ative \"Manter ativo em segundo plano\" (gasta um pouco mais de bateria) e não feche o app pelo seletor de apps.")
+                    Text("iOS does not tell apps who is calling, so the band shows \"Call on iPhone\". To work with the app closed, turn on \"Keep running in background\" (uses a little more battery) and don't swipe the app away in the app switcher.")
                 }
 
                 Section {
                     if musicAuthorized {
-                        Toggle("Controlar o Apple Music pela pulseira", isOn: Binding(
+                        Toggle("Control Apple Music from the band", isOn: Binding(
                             get: { musicEnabled },
                             set: { musicEnabled = $0; band.syncMusic() }))
                     } else {
-                        Button("Permitir acesso ao Apple Music") {
+                        Button("Allow access to Apple Music") {
                             MusicBridge.shared.requestAccess { granted in
                                 musicAuthorized = granted
                                 band.syncMusic()
@@ -78,21 +78,21 @@ struct ContentView: View {
                         }
                     }
                 } header: {
-                    Text("Música")
+                    Text("Music")
                 } footer: {
-                    Text("Abra a tela de música na pulseira para ver a faixa e usar tocar/pausar, próxima e anterior. Funciona só com o Apple Music (o iOS não deixa controlar Spotify e outros). A capa do álbum não aparece, e o volume pela pulseira é experimental.")
+                    Text("Open the music screen on the band to see the track and use play/pause, next and previous. Works only with Apple Music (iOS does not allow controlling Spotify and others). Album art is not shown, and volume from the band is experimental.")
                 }
 
-                Section("Mensagens e e-mails") {
-                    NavigationLink("Configurar com o app Atalhos") { ShortcutsHelpView() }
+                Section("Messages and email") {
+                    NavigationLink("Set up with the Shortcuts app") { ShortcutsHelpView() }
                 }
 
-                Section("Diagnóstico") {
-                    NavigationLink("Log do protocolo") { LogView() }
+                Section("Diagnostics") {
+                    NavigationLink("Protocol log") { LogView() }
                     if band.hasBand {
-                        Button("Reconectar") { band.reconnect() }
-                        Button("Trocar de pulseira") { showScanner = true }
-                        Button("Esquecer pulseira", role: .destructive) { band.forget() }
+                        Button("Reconnect") { band.reconnect() }
+                        Button("Change band") { showScanner = true }
+                        Button("Forget band", role: .destructive) { band.forget() }
                     }
                 }
             }
@@ -110,24 +110,24 @@ struct ContentView: View {
 
     private var healthSection: some View {
         Section {
-            LabeledContent("Passos", value: "\(health.today.steps)")
-            LabeledContent("Distância", value: String(format: "%.2f km", health.today.distanceMeters / 1000))
-            LabeledContent("Calorias ativas", value: "\(Int(health.today.calories)) kcal")
+            LabeledContent("Steps", value: "\(health.today.steps)")
+            LabeledContent("Distance", value: String(format: "%.2f km", health.today.distanceMeters / 1000))
+            LabeledContent("Active calories", value: "\(Int(health.today.calories)) kcal")
             if let hr = health.today.heartRate {
-                LabeledContent("Batimentos", value: "\(hr.value) bpm às \(hr.end.formatted(date: .omitted, time: .shortened))")
+                LabeledContent("Heart rate", value: "\(hr.value) bpm at \(hr.end.formatted(date: .omitted, time: .shortened))")
             }
             if let o2 = health.today.spo2 {
-                LabeledContent("Oxigênio no sangue", value: "\(o2.value)%")
+                LabeledContent("Blood oxygen", value: "\(o2.value)%")
             }
             if let stress = health.today.stress {
-                LabeledContent("Estresse", value: "\(stress.value)")
+                LabeledContent("Stress", value: "\(stress.value)")
             }
             if let minutes = health.today.sleepMinutes {
-                LabeledContent("Sono", value: sleepText(minutes: minutes, score: health.today.sleepScore))
+                LabeledContent("Sleep", value: sleepText(minutes: minutes, score: health.today.sleepScore))
             }
-            Button("Sincronizar agora") { HealthSync.shared.requestSync() }
+            Button("Sync now") { HealthSync.shared.requestSync() }
                 .disabled(!band.isReady)
-            Toggle("Enviar ao Apple Saúde", isOn: Binding(
+            Toggle("Send to Apple Health", isOn: Binding(
                 get: { appleHealth },
                 set: { on in
                     appleHealth = on
@@ -137,7 +137,7 @@ struct ContentView: View {
                 Text(status).font(.caption).foregroundStyle(.secondary)
             }
         } header: {
-            Text("Saúde hoje")
+            Text("Health today")
         } footer: {
             Text(healthFooter)
         }
@@ -145,26 +145,26 @@ struct ContentView: View {
 
     private func sleepText(minutes: Int, score: Int?) -> String {
         var text = "\(minutes / 60) h \(minutes % 60) min"
-        if let score { text += " · nota \(score)" }
+        if let score { text += " · score \(score)" }
         return text
     }
 
     private var healthFooter: String {
         var text = ""
         if let last = health.lastSync {
-            text = "Última sincronização: \(last.formatted(date: .abbreviated, time: .shortened)). "
+            text = "Last sync: \(last.formatted(date: .abbreviated, time: .shortened))."
         }
-        return text + "A pulseira manda os dados sozinha de tempos em tempos; o histórico dos últimos 30 dias fica no app."
+        return text + "The band sends its data on its own from time to time; the last 30 days of history are kept in the app."
     }
 
     private func weatherSummary(_ fc: BandWeather.Forecast) -> String {
         let now = Int(fc.temperature.rounded()), high = Int(fc.high.rounded()), low = Int(fc.low.rounded())
-        return "\(fc.city): \(now)°C, máx. \(high)° / mín. \(low)° · \(fc.updatedAt.formatted(date: .omitted, time: .shortened))"
+        return "\(fc.city): \(now)°C, high \(high)° / low \(low)° · \(fc.updatedAt.formatted(date: .omitted, time: .shortened))"
     }
 
     private var weatherSection: some View {
         Section {
-            Toggle("Clima na pulseira", isOn: Binding(
+            Toggle("Weather on the band", isOn: Binding(
                 get: { weatherEnabled },
                 set: { on in
                     weatherEnabled = on
@@ -174,11 +174,11 @@ struct ContentView: View {
                     }
                 }))
             if weatherEnabled {
-                TextField("Cidade (vazio = sua localização)", text: $weatherCity)
+                TextField("City (empty = your location)", text: $weatherCity)
                     .textInputAutocapitalization(.words)
                     .autocorrectionDisabled()
                     .onSubmit { band.sendWeather(force: true) }
-                Button("Atualizar clima agora") { band.sendWeather(force: true) }
+                Button("Refresh weather now") { band.sendWeather(force: true) }
                     .disabled(!band.isReady)
                 if let fc = weather.forecast {
                     Text(weatherSummary(fc))
@@ -189,9 +189,9 @@ struct ContentView: View {
                 }
             }
         } header: {
-            Text("Clima")
+            Text("Weather")
         } footer: {
-            Text("Dados do Open-Meteo, atualizados a cada 30 minutos e quando você abre o clima na pulseira.")
+            Text("Data from Open-Meteo, refreshed every 30 minutes and when you open weather on the band.")
         }
     }
 
@@ -227,9 +227,9 @@ struct ContentView: View {
 
     private func simulateCall() {
         let manager = band
-        manager.startRinging(name: "Chamada de teste", number: "")
+        manager.startRinging(name: "Test call", number: "")
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
-            manager.callEnded(missed: true, name: "Chamada de teste", number: "")
+            manager.callEnded(missed: true, name: "Test call", number: "")
         }
     }
 }
@@ -262,17 +262,17 @@ struct ScannerView: View {
                     if band.discovered.isEmpty {
                         HStack(spacing: 12) {
                             ProgressView()
-                            Text("Procurando…").foregroundStyle(.secondary)
+                            Text("Searching…").foregroundStyle(.secondary)
                         }
                     }
                 } footer: {
-                    Text("Deixe a pulseira perto do iPhone e com a tela ligada. Se o iOS pedir para parear, aceite.")
+                    Text("Keep the band near the iPhone with its screen on. If iOS asks to pair, accept.")
                 }
             }
-            .navigationTitle("Escolher pulseira")
+            .navigationTitle("Choose band")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fechar") { dismiss() }
+                    Button("Close") { dismiss() }
                 }
             }
             .onAppear { band.startScan() }
@@ -281,7 +281,7 @@ struct ScannerView: View {
     }
 
     private func signalText(_ rssi: Int) -> String {
-        rssi == 0 ? "já conectada" : "\(rssi) dBm"
+        rssi == 0 ? "already connected" : "\(rssi) dBm"
     }
 }
 
@@ -300,10 +300,10 @@ struct LogView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
         }
-        .navigationTitle("Log do protocolo")
+        .navigationTitle("Protocol log")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                Button("Limpar") { logbook.clear() }
+                Button("Clear") { logbook.clear() }
                 ShareLink(item: logbook.text)
             }
         }
@@ -314,21 +314,21 @@ struct ShortcutsHelpView: View {
     var body: some View {
         List {
             Section {
-                Text("O iOS não deixa apps lerem as notificações de outros apps (WhatsApp, Instagram…). Para SMS/iMessage e e-mail, dá para usar automações do app Atalhos, que chamam a ação \"Enviar para a Galaxy Fit3\" deste app.")
+                Text("iOS does not let apps read other apps' notifications (WhatsApp, Instagram…). For SMS/iMessage and email, you can use Shortcuts automations that call this app's \"Send to Galaxy Fit3\" action.")
             }
-            Section("SMS e iMessage") {
-                Text("1. Abra Atalhos › Automação › Nova automação › Mensagem.")
-                Text("2. Remetente: qualquer um. Marque \"Executar imediatamente\".")
-                Text("3. Adicione a ação \"Enviar para a Galaxy Fit3\" (Fit3 Link).")
-                Text("4. Título = Remetente, Mensagem = Mensagem, App = Mensagens.")
+            Section("SMS and iMessage") {
+                Text("1. Open Shortcuts › Automation › New Automation › Message.")
+                Text("2. Sender: anyone. Choose \"Run Immediately\".")
+                Text("3. Add the action \"Send to Galaxy Fit3\" (Fit3 Link).")
+                Text("4. Title = Sender, Message = Message, App = Messages.")
             }
-            Section("E-mail") {
-                Text("Mesmo processo com o gatilho \"E-mail\" e App = E-mail. Para Gmail, encaminhe para uma conta no app Mail do iPhone.")
+            Section("Email") {
+                Text("Same process with the \"Email\" trigger and App = Email. For Gmail, add the account to the iPhone's Mail app.")
             }
-            Section("Chamadas") {
-                Text("Chamadas não precisam de atalho: o app detecta sozinho (com o app aberto ou com \"Manter ativo em segundo plano\" ligado).")
+            Section("Calls") {
+                Text("Calls need no shortcut: the app detects them by itself (with the app open or with \"Keep running in background\" on).")
             }
         }
-        .navigationTitle("Atalhos")
+        .navigationTitle("Shortcuts")
     }
 }

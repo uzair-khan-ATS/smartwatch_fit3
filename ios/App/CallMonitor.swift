@@ -27,16 +27,16 @@ final class CallMonitor: NSObject, CXCallObserverDelegate {
             guard enabled, activeCall == nil else { return }
             activeCall = call.uuid
             answered = false
-            Logbook.shared.add("Chamada recebida no iPhone")
-            band.startRinging(name: "Chamada no iPhone", number: "")
+            Logbook.shared.add("Incoming call on iPhone")
+            band.startRinging(name: "Call on iPhone", number: "")
             return
         }
 
         guard call.uuid == activeCall else { return }
         if call.hasEnded {
             activeCall = nil
-            Logbook.shared.add(answered ? "Chamada encerrada" : "Chamada perdida")
-            band.callEnded(missed: !answered && notifyMissed, name: "Chamada perdida", number: "")
+            Logbook.shared.add(answered ? "Call ended" : "Missed call")
+            band.callEnded(missed: !answered && notifyMissed, name: "Missed call", number: "")
         } else if call.hasConnected && !answered {
             answered = true
             band.callAnswered()

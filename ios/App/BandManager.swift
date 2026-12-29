@@ -14,15 +14,15 @@ enum BandPhase: Equatable {
 
     var label: String {
         switch self {
-        case .bluetoothOff: return "Bluetooth desligado"
-        case .unauthorized: return "Sem permissão de Bluetooth"
-        case .noBand: return "Nenhuma pulseira escolhida"
-        case .scanning: return "Procurando…"
-        case .connecting: return "Aguardando a pulseira…"
-        case .discovering: return "Conectando…"
+        case .bluetoothOff: return "Bluetooth is off"
+        case .unauthorized: return "No Bluetooth permission"
+        case .noBand: return "No band selected"
+        case .scanning: return "Searching…"
+        case .connecting: return "Waiting for the band…"
+        case .discovering: return "Connecting…"
         case .handshake: return "Handshake…"
-        case .settingUp: return "Configurando…"
-        case .ready: return "Conectada"
+        case .settingUp: return "Setting up…"
+        case .ready: return "Connected"
         }
     }
 }
@@ -109,7 +109,7 @@ final class BandManager: NSObject, ObservableObject {
         }
         central.scanForPeripherals(withServices: nil, options: nil)
         if phase == .noBand { phase = .scanning }
-        log.add("Procurando pulseiras…")
+        log.add("Searching for bands…")
     }
 
     func stopScan() {
@@ -137,7 +137,7 @@ final class BandManager: NSObject, ObservableObject {
         pending = []
         defaults.removeObject(forKey: "band.name")
         phase = central.state == .poweredOn ? .noBand : .bluetoothOff
-        log.add("Pulseira esquecida")
+        log.add("Band forgotten")
     }
 
     /// Derruba o link e conecta de novo, forçando um handshake novo.
@@ -209,7 +209,7 @@ final class BandManager: NSObject, ObservableObject {
             if queueIfOffline {
                 pending.append((agent, message))
                 if pending.count > 20 { pending.removeFirst(pending.count - 20) }
-                log.add("Na fila até reconectar: \(Agent.name(agent.rawValue))")
+                log.add("Queued until reconnect: \(Agent.name(agent.rawValue))")
             }
             return false
         }
@@ -222,7 +222,7 @@ final class BandManager: NSObject, ObservableObject {
             pump()
             return true
         } catch {
-            log.add("⚠️ Falha ao codificar: \(error)")
+            log.add("⚠️ Encoding failed: \(error)")
             return false
         }
     }
@@ -257,7 +257,7 @@ final class BandManager: NSObject, ObservableObject {
         peripheral = p
         p.delegate = self
         phase = .connecting
-        log.add("Conectando a \(p.name ?? "pulseira")…")
+        log.add("Connecting to \(p.name ?? "band")…")
         central.connect(p, options: nil) // sem timeout: completa quando a pulseira estiver ao alcance
     }
 
@@ -306,7 +306,7 @@ final class BandManager: NSObject, ObservableObject {
         do {
             fragment = try Sap.decode(bytes)
         } catch {
-            log.add("← quadro inválido (\(error)): \(bytes.hex)")
+            log.add("← invalid frame (\(error)): \(bytes.hex)")
             return
         }
         guard let msg = reassembler.push(fragment) else { return }
@@ -319,7 +319,7 @@ final class BandManager: NSObject, ObservableObject {
             let reply = try Sap.capabilityReply(request)
             transportMtu = Sap.transportMtu(request)
             storedMtu = transportMtu
-            log.add("Handshake recebido (MTU de transporte \(transportMtu))")
+            log.add("Handshake received (transport MTU \(transportMtu))")
             reassembler.reset()
             outbox.append(Data(reply)) // resposta crua, fora de quadro SAP
             pump()
@@ -327,7 +327,7 @@ final class BandManager: NSObject, ObservableObject {
             assumedSession = false
             startSetup()
         } catch {
-            log.add("⚠️ Handshake inválido: \(error)")
+            log.add("⚠️ Invalid handshake: \(error)")
         }
     }
 
@@ -336,7 +336,7 @@ final class BandManager: NSObject, ObservableObject {
         transportMtu = storedMtu
         sapReady = true
         assumedSession = true
-        log.add("Reaproveitando a sessão existente (MTU \(transportMtu))")
+        log.add("Reusing the existing session (MTU \(transportMtu))")
         startSetup()
     }
 
@@ -361,11 +361,11 @@ final class BandManager: NSObject, ObservableObject {
         after(5) { [weak self] in
             guard let self, self.setupStep == step else { return }
             if step == 1 && self.assumedSession {
-                self.log.add("A sessão antiga não respondeu; refazendo a conexão")
+                self.log.add("The old session did not answer; reconnecting")
                 self.reconnect()
                 return
             }
-            self.log.add("Sem resposta na etapa \(step) da configuração; seguindo")
+            self.log.add("No answer at setup step \(step); continuing")
             self.setupStep += 1
             self.runSetupStep()
         }
@@ -374,7 +374,7 @@ final class BandManager: NSObject, ObservableObject {
     private func finishSetup() {
         setupStep = 0
         phase = .ready
-        log.add("Pulseira pronta ✅")
+        log.add("Band ready ✅")
         send(.notification, BandNotification.iconCapabilityRequest)
         send(.call, BandCall.enableNotification())
         send(.fullSettings, BandSettings.batteryRequest)
@@ -416,8 +416,8 @@ final class BandManager: NSObject, ObservableObject {
             if let b = BandSettings.parseBattery(m) { battery = b }
         case .notification?:
             if let ack = BandNotification.parseAck(m) {
-                log.add(ack.accepted ? "Notificação \(ack.sequence) exibida"
-                                     : "A pulseira recusou a notificação \(ack.sequence)")
+                log.add(ack.accepted ? "Notification \(ack.sequence) shown"
+                                     : "The band refused notification \(ack.sequence)")
             }
         case .call?:
             if let action = BandCall.parseBandAction(m) { handleCallAction(action) }
@@ -457,9 +457,9 @@ final class BandManager: NSObject, ObservableObject {
         if let remote = BandMedia.parseRemote(m) {
             // Um toque gera "solto" e "pressionado"; agir nos dois pularia duas faixas.
             guard remote.pressed else { return }
-            log.add("Música: botão \(remote.action)")
+            log.add("Music: button \(remote.action)")
             if !music.handle(remote.action) {
-                log.add("Música: Apple Music indisponível (permissão negada ou desativado)")
+                log.add("Music: Apple Music unavailable (permission denied or turned off)")
             }
             // O Apple Music leva um instante para mudar de faixa/estado.
             let skipped = remote.action == .next || remote.action == .previous
@@ -526,13 +526,13 @@ final class BandManager: NSObject, ObservableObject {
         switch action {
         case .silence, .reject, .rejectWithMessage:
             // O iOS não deixa apps silenciarem ou recusarem chamadas; só paramos a pulseira.
-            log.add("Pulseira pediu para silenciar/recusar; parando de vibrar")
+            log.add("The band asked to silence/decline; stopping the vibration")
             if ringing {
                 ringing = false
                 send(.call, BandCall.state(.idle), queueIfOffline: false)
             }
         default:
-            log.add("Ação de chamada vinda da pulseira: \(action)")
+            log.add("Call action from the band: \(action)")
         }
     }
 }
@@ -542,7 +542,7 @@ final class BandManager: NSObject, ObservableObject {
 extension BandManager: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
         let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral] ?? []
-        log.add("Restaurado pelo iOS (\(restored.count) periférico(s))")
+        log.add("Restored by iOS (\(restored.count) peripheral(s))")
         if let p = restored.first(where: { $0.identifier == savedId }) ?? restored.first {
             peripheral = p
             p.delegate = self
@@ -552,7 +552,7 @@ extension BandManager: CBCentralManagerDelegate {
     func centralManagerDidUpdateState(_ central: CBCentralManager) {
         switch central.state {
         case .poweredOn:
-            log.add("Bluetooth ligado")
+            log.add("Bluetooth is on")
             if let p = peripheral {
                 if p.state == .connected {
                     phase = .discovering
@@ -585,19 +585,19 @@ extension BandManager: CBCentralManagerDelegate {
         } else {
             discovered.append(DiscoveredBand(id: p.identifier, name: name.isEmpty ? "Galaxy Fit3" : name,
                                              rssi: RSSI.intValue, peripheral: p))
-            log.add("Encontrada: \(name) (\(RSSI) dBm)")
+            log.add("Found: \(name) (\(RSSI) dBm)")
         }
     }
 
     func centralManager(_ central: CBCentralManager, didConnect p: CBPeripheral) {
-        log.add("BLE conectado")
+        log.add("BLE connected")
         resetSession()
         phase = .discovering
         p.discoverServices([serviceUUID])
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
-        log.add("Falha ao conectar: \(error?.localizedDescription ?? "desconhecido")")
+        log.add("Failed to connect: \(error?.localizedDescription ?? "unknown")")
         resetSession()
         after(2) { [weak self] in
             guard let self, self.peripheral === p else { return }
@@ -606,7 +606,7 @@ extension BandManager: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
-        log.add("BLE desconectado" + (error.map { ": \($0.localizedDescription)" } ?? ""))
+        log.add("BLE disconnected" + (error.map { ": \($0.localizedDescription)" } ?? ""))
         resetSession()
         guard peripheral === p else { return }
         connect(p) // conexão pendente: completa quando a pulseira voltar ao alcance
@@ -618,11 +618,11 @@ extension BandManager: CBCentralManagerDelegate {
 extension BandManager: CBPeripheralDelegate {
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
         if let error {
-            log.add("Erro ao descobrir serviços: \(error.localizedDescription)")
+            log.add("Error discovering services: \(error.localizedDescription)")
             return
         }
         guard let service = p.services?.first(where: { $0.uuid == serviceUUID }) else {
-            log.add("⚠️ Serviço SAP 0x1A1A não encontrado — é mesmo uma Galaxy Fit3?")
+            log.add("⚠️ SAP service 0x1A1A not found. Is this really a Galaxy Fit3?")
             return
         }
         p.discoverCharacteristics([notifyUUID, writeUUID], for: service)
@@ -630,19 +630,19 @@ extension BandManager: CBPeripheralDelegate {
 
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         if let error {
-            log.add("Erro ao descobrir características: \(error.localizedDescription)")
+            log.add("Error discovering characteristics: \(error.localizedDescription)")
             return
         }
         let chars = service.characteristics ?? []
         guard let notify = chars.first(where: { $0.uuid == notifyUUID }),
               let write = chars.first(where: { $0.uuid == writeUUID }) else {
-            log.add("⚠️ Características SAP ausentes")
+            log.add("⚠️ SAP characteristics missing")
             return
         }
         writeChar = write
         writeType = write.properties.contains(.write) ? .withResponse : .withoutResponse
-        log.add("Escrita \(writeType == .withResponse ? "com" : "sem") resposta, " +
-                "máx. \(p.maximumWriteValueLength(for: writeType)) bytes")
+        log.add("Write \(writeType == .withResponse ? "with" : "without") response, " +
+                "max \(p.maximumWriteValueLength(for: writeType)) bytes")
         if notify.isNotifying && storedMtu > 0 {
             assumeExistingSession()
         } else {
@@ -654,7 +654,7 @@ extension BandManager: CBPeripheralDelegate {
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
         if let error {
             // "Criptografia insuficiente" costuma significar que o iOS está pedindo pareamento.
-            log.add("Erro ao assinar notificações: \(error.localizedDescription)")
+            log.add("Error subscribing to notifications: \(error.localizedDescription)")
             subscribeAttempts += 1
             if subscribeAttempts <= 3 {
                 after(3) { p.setNotifyValue(true, for: c) }
@@ -663,13 +663,13 @@ extension BandManager: CBPeripheralDelegate {
         }
         guard c.uuid == notifyUUID, c.isNotifying else { return }
         phase = .handshake
-        log.add("Aguardando handshake da pulseira…")
+        log.add("Waiting for the band's handshake…")
         after(8) { [weak self] in
             guard let self, !self.sapReady else { return }
             if self.storedMtu > 0 {
                 self.assumeExistingSession()
             } else {
-                self.log.add("A pulseira não enviou o handshake; reconectando")
+                self.log.add("The band sent no handshake; reconnecting")
                 self.reconnect()
             }
         }
@@ -682,7 +682,7 @@ extension BandManager: CBPeripheralDelegate {
 
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
         writeBusy = false
-        if let error { log.add("⚠️ Falha na escrita: \(error.localizedDescription)") }
+        if let error { log.add("⚠️ Write failed: \(error.localizedDescription)") }
         pump()
     }
 

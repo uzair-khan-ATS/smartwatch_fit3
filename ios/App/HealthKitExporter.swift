@@ -27,7 +27,7 @@ final class HealthKitExporter {
 
     /// nil = permissão pedida com sucesso; senão, o motivo da falha.
     func requestAccess() async -> String? {
-        guard isAvailable else { return "O Apple Saúde não está disponível neste aparelho." }
+        guard isAvailable else { return "Apple Health is not available on this device." }
         do {
             try await store.requestAuthorization(toShare: allTypes, read: [])
             return nil

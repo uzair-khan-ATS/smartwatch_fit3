@@ -180,9 +180,9 @@ public enum ForwardedApp: String, CaseIterable {
     public var displayName: String {
         switch self {
         case .test: return "Fit3 Link"
-        case .phone: return "Telefone"
-        case .messages: return "Mensagens"
-        case .mail: return "E-mail"
+        case .phone: return "Phone"
+        case .messages: return "Messages"
+        case .mail: return "Email"
         case .other: return "iPhone"
         }
     }
@@ -287,6 +287,6 @@ public enum BandLocale {
 
     /// Idioma atual do iPhone.
     public static var current: Int {
-        id(forLanguageTag: Locale.preferredLanguages.first ?? "pt-BR")
+        id(forLanguageTag: Locale.preferredLanguages.first ?? "en-US")
     }
 }

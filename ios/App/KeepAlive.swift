@@ -34,9 +34,9 @@ final class KeepAlive {
             }
             player?.play()
             observeInterruptions()
-            Logbook.shared.add("Modo segundo plano ativo")
+            Logbook.shared.add("Background mode on")
         } catch {
-            Logbook.shared.add("Falha no modo segundo plano: \(error.localizedDescription)")
+            Logbook.shared.add("Background mode failed: \(error.localizedDescription)")
         }
     }
 
@@ -44,7 +44,7 @@ final class KeepAlive {
         player?.stop()
         player = nil
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        Logbook.shared.add("Modo segundo plano desligado")
+        Logbook.shared.add("Background mode off")
     }
 
     private func observeInterruptions() {

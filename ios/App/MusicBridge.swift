@@ -122,7 +122,7 @@ final class MusicBridge {
 
     private func setVolume(_ value: Float) {
         guard let slider = volumeView.subviews.compactMap({ $0 as? UISlider }).first else {
-            Logbook.shared.add("Volume: controle do sistema indisponível")
+            Logbook.shared.add("Volume: system control unavailable")
             return
         }
         // O slider só aplica o valor depois de entrar no ciclo de layout.

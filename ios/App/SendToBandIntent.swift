@@ -1,24 +1,24 @@
 import AppIntents
 import Fit3Kit
 
-/// Ação do app Atalhos: "Enviar para a Galaxy Fit3".
+/// Ação do app Atalhos: "Send to Galaxy Fit3".
 /// Use em automações (Mensagem recebida, E-mail recebido…) para levar avisos à pulseira.
 struct SendToBandIntent: AppIntent {
-    static var title: LocalizedStringResource = "Enviar para a Galaxy Fit3"
-    static var description = IntentDescription("Mostra uma notificação na pulseira Galaxy Fit3.")
+    static var title: LocalizedStringResource = "Send to Galaxy Fit3"
+    static var description = IntentDescription("Shows a notification on the Galaxy Fit3 band.")
     static var openAppWhenRun: Bool = false
 
-    @Parameter(title: "Título")
+    @Parameter(title: "Title")
     var headline: String
 
-    @Parameter(title: "Mensagem", default: "")
+    @Parameter(title: "Message", default: "")
     var message: String
 
     @Parameter(title: "App", default: .messages)
     var app: IntentApp
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Enviar \(\.$headline) para a pulseira") {
+        Summary("Send \(\.$headline) to the band") {
             \.$message
             \.$app
         }
@@ -39,10 +39,10 @@ enum IntentApp: String, AppEnum {
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "App"
     static var caseDisplayRepresentations: [IntentApp: DisplayRepresentation] = [
-        .messages: "Mensagens",
-        .mail: "E-mail",
-        .phone: "Telefone",
-        .other: "Outro",
+        .messages: "Messages",
+        .mail: "Email",
+        .phone: "Phone",
+        .other: "Other",
     ]
 
     var forwarded: ForwardedApp {

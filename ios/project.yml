@@ -29,16 +29,16 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Fit3 Link
-        CFBundleDevelopmentRegion: pt-BR
+        CFBundleDevelopmentRegion: en
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSBluetoothAlwaysUsageDescription: O Fit3 Link usa o Bluetooth para conectar à sua Galaxy Fit3 e enviar notificações e chamadas.
-        NSAppleMusicUsageDescription: O Fit3 Link usa o Apple Music para mostrar a música atual na pulseira e controlar a reprodução pelos botões dela.
-        NSHealthUpdateUsageDescription: O Fit3 Link grava no Apple Saúde os passos, batimentos, oxigênio e sono medidos pela sua Galaxy Fit3.
-        NSHealthShareUsageDescription: O Fit3 Link não lê dados do Apple Saúde; esta permissão só acompanha a gravação.
-        NSLocationWhenInUseUsageDescription: O Fit3 Link usa sua localização aproximada para mostrar o clima da sua cidade na pulseira.
+        NSBluetoothAlwaysUsageDescription: Fit3 Link uses Bluetooth to connect to your Galaxy Fit3 and send it notifications and calls.
+        NSAppleMusicUsageDescription: Fit3 Link uses Apple Music to show the current track on the band and control playback from it.
+        NSHealthUpdateUsageDescription: Fit3 Link writes the steps, heart rate, blood oxygen and sleep measured by your Galaxy Fit3 to Apple Health.
+        NSHealthShareUsageDescription: Fit3 Link does not read Apple Health data; this permission only comes with writing.
+        NSLocationWhenInUseUsageDescription: Fit3 Link uses your approximate location to show your city's weather on the band.
         # bluetooth-central: reconexão e restauração em segundo plano.
         # audio: só para o modo opcional "Manter ativo em segundo plano" (alertas de chamada).
         UIBackgroundModes: [bluetooth-central, audio]
