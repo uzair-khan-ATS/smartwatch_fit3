@@ -33,6 +33,14 @@ struct ContentView: View {
                 healthSection
                 weatherSection
 
+                Section {
+                    NavigationLink {
+                        WatchFacesView().environmentObject(band)
+                    } label: {
+                        LabeledContent("Watch faces", value: band.faces?.current?.title ?? "")
+                    }
+                }
+
                 Section("Tests") {
                     Button("Send test notification") {
                         band.sendNotification(title: "Fit3 Link", body: "It works! The band is connected to the iPhone.", app: .test)
@@ -366,5 +374,70 @@ struct ShortcutsHelpView: View {
             }
         }
         .navigationTitle("Shortcuts")
+    }
+}
+
+struct WatchFacesView: View {
+    @EnvironmentObject private var band: BandManager
+    @State private var confirmDelete: BandFace.Face?
+
+    var body: some View {
+        List {
+            if let status = band.faceStatus {
+                Section { Text(status).foregroundStyle(.secondary) }
+            }
+            if let list = band.faces {
+                Section {
+                    ForEach(list.faces, id: \.key) { face in
+                        Button { band.applyFace(face) } label: { row(face) }
+                            .disabled(face.current || band.faceBusy || !band.isReady)
+                            .swipeActions {
+                                if !face.current && face.selectable {
+                                    Button("Remove", role: .destructive) { confirmDelete = face }
+                                }
+                            }
+                    }
+                } header: {
+                    Text("On the band (\(list.faces.count) of \(list.maximum))")
+                } footer: {
+                    Text("Tap a face to put it on the band, then look at the band to see it. Swipe left to remove one you don't use.")
+                }
+            } else if !band.isReady {
+                Section { Text("Connect the band to see its watch faces.").foregroundStyle(.secondary) }
+            }
+            Section {
+                Text("New faces can't be added from an iPhone: the band takes face files only over Bluetooth Classic, which iOS doesn't let apps use. Faces added from a computer show up here.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .navigationTitle("Watch faces")
+        .toolbar {
+            Button { band.refreshFaces() } label: { Image(systemName: "arrow.clockwise") }
+                .disabled(!band.isReady || band.faceBusy)
+        }
+        .refreshable { band.refreshFaces() }
+        .onAppear { band.refreshFaces() }
+        .confirmationDialog("Remove this watch face from the band?",
+                            isPresented: Binding(get: { confirmDelete != nil },
+                                                 set: { if !$0 { confirmDelete = nil } }),
+                            presenting: confirmDelete) { face in
+            Button("Remove \(face.title)", role: .destructive) { band.deleteFace(face) }
+        }
+    }
+
+    private func row(_ face: BandFace.Face) -> some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(face.title).foregroundStyle(.primary)
+                Text(face.selectable ? "Style \(face.style + 1)" : "Style \(face.style + 1) · choose it on the band")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if face.current {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint)
+            }
+        }
     }
 }

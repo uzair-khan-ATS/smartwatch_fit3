@@ -37,6 +37,10 @@ final class BandManager: NSObject, ObservableObject {
     @Published private(set) var bandName: String?
     @Published private(set) var firmware: String?
     @Published private(set) var battery: BandSettings.Battery?
+    /// Faces installed on the band, as it last reported them (service 6).
+    @Published private(set) var faces: BandFace.List?
+    @Published private(set) var faceStatus: String?
+    @Published private(set) var faceBusy = false
 
     var isReady: Bool { phase == .ready }
     var hasBand: Bool { savedId != nil }
@@ -75,6 +79,7 @@ final class BandManager: NSObject, ObservableObject {
     private var lastPlayback: BandMedia.Playback?
     /// Saúde e clima a cada 30 min enquanto o app estiver ativo.
     private var periodic: Timer?
+    private var faceRequest = 0
 
     private var savedId: UUID? {
         get { defaults.string(forKey: "band.id").flatMap(UUID.init(uuidString:)) }
@@ -284,6 +289,7 @@ final class BandManager: NSObject, ObservableObject {
         lastPlayback = nil
         periodic?.invalidate()
         periodic = nil
+        faceBusy = false
         HealthSync.shared.reset()
     }
 
@@ -427,8 +433,77 @@ final class BandManager: NSObject, ObservableObject {
             HealthSync.shared.handle(m)
         case .weather?:
             if let kind = BandWeather.requestKind(m) { sendWeather(force: kind == 1) }
+        case .bandFace?:
+            handleFace(m)
         default:
             break
+        }
+    }
+
+    // MARK: - Watch faces (service 6)
+
+    /// Asks the band for its installed faces; the answer lands in `faces`.
+    func refreshFaces() {
+        guard isReady else { faceStatus = "Connect the band first"; return }
+        if faces == nil { faceStatus = "Reading the band's watch faces…" }
+        startFaceRequest("The band did not send its watch faces")
+        send(.bandFace, BandFace.listRequest, queueIfOffline: false)
+    }
+
+    /// Makes an installed face the current one.
+    func applyFace(_ face: BandFace.Face) {
+        guard isReady else { faceStatus = "Connect the band first"; return }
+        guard !faceBusy else { return }
+        guard let request = BandFace.selectRequest(face) else {
+            faceStatus = "Choose this face on the band itself: long-press the clock"
+            return
+        }
+        faceStatus = "Applying \(face.title)…"
+        startFaceRequest("The band did not confirm the change")
+        send(.bandFace, request, queueIfOffline: false)
+    }
+
+    /// Removes an installed face that is not the current one.
+    func deleteFace(_ face: BandFace.Face) {
+        guard isReady else { faceStatus = "Connect the band first"; return }
+        guard !faceBusy else { return }
+        guard let request = BandFace.deleteRequest(face) else {
+            faceStatus = face.current ? "Apply another face before removing this one"
+                                      : "Remove this face on the band itself"
+            return
+        }
+        faceStatus = "Removing \(face.title)…"
+        startFaceRequest("The band did not confirm the removal")
+        send(.bandFace, request, queueIfOffline: false)
+    }
+
+    private func startFaceRequest(_ timeoutMessage: String) {
+        faceBusy = true
+        faceRequest += 1
+        let token = faceRequest
+        after(8) { [weak self] in
+            guard let self, self.faceRequest == token, self.faceBusy else { return }
+            self.faceBusy = false
+            self.faceStatus = timeoutMessage
+        }
+    }
+
+    private func handleFace(_ m: [UInt8]) {
+        if let list = BandFace.parseList(m) {
+            faces = list
+            faceBusy = false
+            faceRequest += 1
+            if faceStatus?.hasPrefix("Reading") == true { faceStatus = nil }
+        } else if let selected = BandFace.parseSelected(m) {
+            let name = faces?.faces.first { $0.wireId == selected.wireId && $0.style == selected.style }?.title
+            faceStatus = "\(name ?? "Face") applied"
+            log.add("Watch face \(selected.wireId) style \(selected.style) applied")
+            refreshFaces()
+        } else if let deleted = BandFace.parseDeleted(m) {
+            faceStatus = deleted.success ? "Face removed" : "The band refused to remove the face"
+            refreshFaces()
+        } else if BandFace.parseCurrent(m) != nil {
+            refreshFaces()   // the wearer changed it on the band
         }
     }
 
