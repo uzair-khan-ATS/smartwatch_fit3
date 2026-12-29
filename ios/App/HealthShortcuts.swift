@@ -110,6 +110,12 @@ extension HealthArchive {
         let start: Date
         let end: Date
         let stage: String
+        /// Step-type kinds: end of the newest minute this record covers. Remembered on mark, so the
+        /// next top-up for the same hour starts where this one stopped instead of at the hour's start.
+        var coveredUntil: Date? = nil
+
+        /// Key under which `coveredUntil` is remembered (as seconds since 1970) next to the total.
+        static func timeKey(_ key: String) -> String { key + ".t" }
     }
 
     /// Most records one call returns. A first run over 30 days of history catches up over a few runs
@@ -122,8 +128,10 @@ extension HealthArchive {
         var items: [ShortcutItem] = []
         switch kind {
         case .steps, .distance, .activeCalories:
-            // One sample per hour: the band reports minutes, which would make thousands of actions.
-            var hours: [Date: (total: Double, first: Date, last: Date)] = [:]
+            // One sample per hour at most per run: the band reports minutes, which would make
+            // thousands of actions. A later run in the same hour adds only what is new, stamped at
+            // the first minute it did not cover before, so each top-up sits where its steps happened.
+            var hours: [Date: [(start: Date, end: Date, v: Double)]] = [:]
             for bin in steps.values {
                 let v: Double
                 switch kind {
@@ -133,20 +141,25 @@ extension HealthArchive {
                 }
                 guard v > 0 else { continue }
                 let hour = calendar.dateInterval(of: .hour, for: bin.start)?.start ?? bin.start
-                var h = hours[hour] ?? (total: 0, first: bin.start, last: bin.end)
-                h.total += v
-                h.first = min(h.first, bin.start)
-                h.last = max(h.last, bin.end)
-                hours[hour] = h
+                hours[hour, default: []].append((start: bin.start, end: bin.end, v: v))
             }
             let minimum: Double = kind == .steps ? 1 : kind == .distance ? 0.001 : 0.1
-            for (hour, h) in hours {
+            for (hour, bins) in hours {
                 let key = "sc.\(kind.rawValue).\(Self.key(hour))"
-                let delta = h.total - (done[key] ?? 0)
-                guard delta >= minimum else { continue }
+                let total = bins.reduce(0) { $0 + $1.v }
+                let delta = total - (done[key] ?? 0)
+                guard delta >= minimum, let last = bins.map({ $0.end }).max(),
+                      var first = bins.map({ $0.start }).min() else { continue }
+                if let t = done[ShortcutItem.timeKey(key)] {
+                    let covered = Date(timeIntervalSince1970: t)
+                    // The band can also revise a minute already logged; then there is no newer
+                    // minute, and the top-up goes at the newest one.
+                    first = bins.filter({ $0.start >= covered }).map({ $0.start }).min()
+                        ?? bins.map({ $0.start }).max() ?? first
+                }
                 let value = kind == .steps ? delta.rounded() : (delta * 1000).rounded() / 1000
-                items.append(ShortcutItem(key: key, total: h.total, value: value,
-                                          start: h.first, end: max(h.first, h.last), stage: ""))
+                items.append(ShortcutItem(key: key, total: total, value: value, start: first,
+                                          end: max(first, last), stage: "", coveredUntil: last))
             }
         case .heartRate, .bloodOxygen:
             let points = kind == .heartRate ? heartRate : spo2
@@ -205,6 +218,7 @@ extension HealthArchive {
             let hour = Self.key(calendar.dateInterval(of: .hour, for: bin.start)?.start ?? bin.start)
             for kind in [BandHealthKind.steps, .distance, .activeCalories] {
                 live.insert("sc.\(kind.rawValue).\(hour)")
+                live.insert(ShortcutItem.timeKey("sc.\(kind.rawValue).\(hour)"))
             }
         }
         for k in heartRate.keys { live.insert("sc.hr.\(k)") }

@@ -145,7 +145,13 @@ final class HealthSync: ObservableObject {
     func shortcutRecords(_ kind: BandHealthKind) -> [HealthArchive.ShortcutItem] {
         let items = archive.shortcutItems(kind)
         var pending = UserDefaults.standard.dictionary(forKey: Self.shortcutPendingKey) as? [String: Double] ?? [:]
-        for item in items { pending[item.key] = max(pending[item.key] ?? 0, item.total) }
+        for item in items {
+            pending[item.key] = max(pending[item.key] ?? 0, item.total)
+            if let until = item.coveredUntil {
+                let k = HealthArchive.ShortcutItem.timeKey(item.key)
+                pending[k] = max(pending[k] ?? 0, until.timeIntervalSince1970)
+            }
+        }
         UserDefaults.standard.set(pending, forKey: Self.shortcutPendingKey)
         return items
     }
@@ -160,8 +166,9 @@ final class HealthSync: ObservableObject {
         archive.shortcutExported = done
         save()
         UserDefaults.standard.removeObject(forKey: Self.shortcutPendingKey)
-        log.add("Health: \(pending.count) records logged to Apple Health through Shortcuts")
-        return pending.count
+        let count = pending.keys.filter { !$0.hasSuffix(".t") }.count
+        log.add("Health: \(count) records logged to Apple Health through Shortcuts")
+        return count
     }
 
     // MARK: Apple Saúde
