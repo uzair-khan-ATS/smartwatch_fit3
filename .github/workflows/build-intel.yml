@@ -1,16 +1,23 @@
-# Fallback for busy Apple-silicon runners: the same iOS build on Intel macOS, started by hand.
+# Fallback for busy macOS runners: the same iOS build on a runner picked when it is started by hand.
 # Produces the Fit3Link-ipa artifact only; it does not touch the "latest" release.
 name: Build (Intel)
+run-name: Build on ${{ inputs.runner || 'macos-15-intel' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: macOS runner
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-15, macos-26, macos-14, macos-latest]
 
 permissions:
   contents: read
 
 jobs:
   ios:
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     steps:
       - uses: actions/checkout@v4
 
