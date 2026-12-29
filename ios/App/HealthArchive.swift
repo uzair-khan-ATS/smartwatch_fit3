@@ -40,6 +40,9 @@ struct HealthArchive: Codable {
     var stages: [String: BandHealth.SleepStage] = [:]
     /// Id de sincronização -> versão já enviada ao Apple Saúde.
     var exported: [String: Int] = [:]
+    /// Shortcuts export: key -> total already handed to Apple Health through the Shortcuts app.
+    /// Optional so a history saved by an older version still decodes.
+    var shortcutExported: [String: Double]?
 
     static func key(_ d: Date) -> String { String(Int64(d.timeIntervalSince1970)) }
     static func stageKey(_ s: BandHealth.SleepStage) -> String { "\(s.sleepId).\(key(s.start)).\(key(s.end))" }
@@ -118,6 +121,10 @@ struct HealthArchive: Codable {
         }
         for k in stages.keys { live.insert("fit3.stage.\(k)") }
         exported = exported.filter { live.contains($0.key) }
+        if let done = shortcutExported {
+            let liveShortcut = liveShortcutKeys()
+            shortcutExported = done.filter { liveShortcut.contains($0.key) }
+        }
     }
 
     // MARK: Sono

@@ -136,13 +136,41 @@ final class HealthSync: ObservableObject {
         }
     }
 
+    // MARK: Apple Health through Shortcuts
+
+    private static let shortcutPendingKey = "health.shortcutPending"
+
+    /// Records not yet logged through Shortcuts. They are remembered as pending (in UserDefaults, in
+    /// case iOS runs the next action in a new process) until confirmShortcutRecords().
+    func shortcutRecords(_ kind: BandHealthKind) -> [HealthArchive.ShortcutItem] {
+        let items = archive.shortcutItems(kind)
+        var pending = UserDefaults.standard.dictionary(forKey: Self.shortcutPendingKey) as? [String: Double] ?? [:]
+        for item in items { pending[item.key] = max(pending[item.key] ?? 0, item.total) }
+        UserDefaults.standard.set(pending, forKey: Self.shortcutPendingKey)
+        return items
+    }
+
+    /// Marks every pending record as logged. Returns how many were marked.
+    @discardableResult
+    func confirmShortcutRecords() -> Int {
+        let pending = UserDefaults.standard.dictionary(forKey: Self.shortcutPendingKey) as? [String: Double] ?? [:]
+        guard !pending.isEmpty else { return 0 }
+        var done = archive.shortcutExported ?? [:]
+        for (key, total) in pending { done[key] = max(done[key] ?? 0, total) }
+        archive.shortcutExported = done
+        save()
+        UserDefaults.standard.removeObject(forKey: Self.shortcutPendingKey)
+        log.add("Health: \(pending.count) records logged to Apple Health through Shortcuts")
+        return pending.count
+    }
+
     // MARK: Apple Saúde
 
     func enableAppleHealth() {
         Task { @MainActor [weak self] in
             guard let self else { return }
             if let error = await HealthKitExporter.shared.requestAccess() {
-                self.appleHealthStatus = "Apple Health unavailable: \(error). If you installed Fit3Link.ipa," +
+                self.appleHealthStatus = "Apple Health unavailable: \(error). Use Apple Health with Shortcuts below; if you installed Fit3Link.ipa, " +
                     "install Fit3Link-Saude.ipa instead."
                 return
             }

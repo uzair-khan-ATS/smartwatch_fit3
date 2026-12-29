@@ -83,6 +83,12 @@ struct ContentView: View {
                     Text("Open the music screen on the band to see the track and use play/pause, next and previous. Works only with Apple Music (iOS does not allow controlling Spotify and others). Album art is not shown, and volume from the band is experimental.")
                 }
 
+                Section {
+                    NavigationLink("Apple Health with Shortcuts") { HealthShortcutsHelpView() }
+                } footer: {
+                    Text("Use this if \"Send to Apple Health\" says HealthKit is missing (apps installed with a free Apple ID).")
+                }
+
                 Section("Messages and email") {
                     NavigationLink("Set up with the Shortcuts app") { ShortcutsHelpView() }
                 }
@@ -152,7 +158,7 @@ struct ContentView: View {
     private var healthFooter: String {
         var text = ""
         if let last = health.lastSync {
-            text = "Last sync: \(last.formatted(date: .abbreviated, time: .shortened))."
+            text = "Last sync: \(last.formatted(date: .abbreviated, time: .shortened)). "
         }
         return text + "The band sends its data on its own from time to time; the last 30 days of history are kept in the app."
     }
@@ -307,6 +313,36 @@ struct LogView: View {
                 ShareLink(item: logbook.text)
             }
         }
+    }
+}
+
+struct HealthShortcutsHelpView: View {
+    var body: some View {
+        List {
+            Section {
+                Text("An app installed with a free Apple ID cannot write to Apple Health itself, but the Shortcuts app can. One shortcut copies the band's data into Apple Health.")
+            }
+            Section("1. Create the shortcut") {
+                Text("Shortcuts › + (new shortcut). Name it \"Band to Health\".")
+            }
+            Section("2. Add one block per kind of data") {
+                Text("a. Add \"Get New Band Health Data\" (Fit3 Link) and pick the data, e.g. Steps.")
+                Text("b. Add \"Repeat with Each\" on its result.")
+                Text("c. Inside the repeat, add \"Log Health Sample\": pick the same type, then set Value, Start Date and End Date to Repeat Item › Value, Start Date and End Date.")
+                Text("Units: Steps = count, Walking + Running Distance = km, Active Energy = kcal, Heart Rate = count/min, Blood Oxygen = %.")
+                Text("Sleep: in Log Health Sample choose Sleep Analysis and set its value from Repeat Item › Sleep Stage (In Bed, Asleep, Awake, Core, Deep, REM).")
+            }
+            Section("3. Finish") {
+                Text("Last action, after every block: \"Mark Band Health Data as Logged\". Without it the same data is returned again next time.")
+            }
+            Section("4. Run it automatically") {
+                Text("Shortcuts › Automation › + › App › Health › Is Opened › Run Immediately › Band to Health. Your data then arrives whenever you open the Health app. Apple Health can't be written while the iPhone is locked, so app-opened triggers work better than time-of-day ones.")
+            }
+            Section {
+                Text("Each run returns at most 300 records per kind, so the first runs catch up on the stored 30 days of history.")
+            }
+        }
+        .navigationTitle("Apple Health")
     }
 }
 
