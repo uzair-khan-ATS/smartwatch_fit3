@@ -23,7 +23,7 @@ final class WeatherTests: XCTestCase {
         XCTAssertEqual(Array(pkt[(t + 1)...(t + 4)]), [0x65, 0x53, 0xF1, 0x00])   // horário big-endian
         XCTAssertEqual(Array(pkt[(t + 5)...(t + 7)]), [20, 0xFD, 0xFF])            // -3 °C little-endian
         XCTAssertTrue(pkt.hex.contains(Array("São Paulo".utf8).hex))
-        XCTAssertTrue(pkt.hex.contains(Array("Baixo".utf8).hex))
+        XCTAssertTrue(pkt.hex.contains(Array("Low".utf8).hex))
         XCTAssertLessThan(pkt.count, 980)
         XCTAssertGreaterThan(try Sap.encode(service: 5, message: pkt, mtu: 64).count, 1)
     }
