@@ -71,8 +71,7 @@ struct BandHealthRecordQuery: EntityQuery {
 struct GetBandHealthIntent: AppIntent {
     static var title: LocalizedStringResource = "Get New Band Health Data"
     static var description = IntentDescription(
-        "Returns band measurements not yet logged to Apple Health, oldest first. Loop over them with "
-        + "Repeat with Each and Log Health Sample, and end the shortcut with Mark Band Health Data as Logged.")
+        "Returns band measurements not yet logged to Apple Health, oldest first. Loop over them with Repeat with Each and Log Health Sample, and end the shortcut with Mark Band Health Data as Logged.")
     static var openAppWhenRun: Bool = false
 
     @Parameter(title: "Data", default: .steps)
@@ -91,8 +90,7 @@ struct GetBandHealthIntent: AppIntent {
 struct MarkBandHealthLoggedIntent: AppIntent {
     static var title: LocalizedStringResource = "Mark Band Health Data as Logged"
     static var description = IntentDescription(
-        "Marks everything returned by Get New Band Health Data since the last mark as logged, so it is "
-        + "not returned again. Put it at the end of the shortcut, after every Log Health Sample.")
+        "Marks everything returned by Get New Band Health Data since the last mark as logged, so it is not returned again. Put it at the end of the shortcut, after every Log Health Sample.")
     static var openAppWhenRun: Bool = false
 
     @MainActor
